@@ -37,4 +37,10 @@ jobs:
       - name: Deploy to Firebase
         run: |
           echo '${{ secrets.FIREBASE_SERVICE_ACCOUNT }}' > /tmp/sa.json
-          GOOGLE_APPLICATION_CREDENTIALS=/tmp/sa.json npx firebase deploy --project kyakhayein
+          GOOGLE_APPLICATION_CREDENTIALS=/tmp/sa.json \
+          PLACES_API_KEY=${{ secrets.PLACES_API_KEY }} \
+          npx firebase deploy --project kyakhayein \
+            --only hosting,firestore,functions \
+            --force
+        env:
+          PLACES_API_KEY: ${{ secrets.PLACES_API_KEY }}

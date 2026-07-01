@@ -12,6 +12,7 @@ dist
 dist-ssr
 *.local
 functions/.secret.local
+functions/.env.*
 functions/lib
 firestore-debug.log
 ui-debug.log
