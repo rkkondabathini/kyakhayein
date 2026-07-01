@@ -1,7 +1,10 @@
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
-import { defineSecret } from 'firebase-functions/params';
 
-const placesApiKey = defineSecret('PLACES_API_KEY');
+function getPlacesKey(): string {
+  const key = process.env.PLACES_API_KEY;
+  if (!key) throw new HttpsError('internal', 'Places API key not configured');
+  return key;
+}
 
 type OrderMode = 'dine-in' | 'order';
 
@@ -114,7 +117,7 @@ async function mapPlaceResult(
 }
 
 export const getNearbyRestaurants = onCall<NearbyRequest>(
-  { secrets: [placesApiKey] },
+  {},
   async (request) => {
     const { lat, lng, radius, foodType, mode } = request.data;
     if (typeof lat !== 'number' || typeof lng !== 'number' || typeof radius !== 'number') {
@@ -127,7 +130,7 @@ export const getNearbyRestaurants = onCall<NearbyRequest>(
     url.searchParams.set('location', `${lat},${lng}`);
     url.searchParams.set('radius', String(radius));
     url.searchParams.set('type', placeType);
-    url.searchParams.set('key', placesApiKey.value());
+    url.searchParams.set('key', getPlacesKey());
     if (foodType?.trim()) {
       url.searchParams.set('keyword', foodType.trim());
     }
@@ -156,7 +159,7 @@ export const getNearbyRestaurants = onCall<NearbyRequest>(
       .map((c) => c.result);
 
     const restaurants = await Promise.all(
-      candidates.map((r) => mapPlaceResult(r, lat, lng, placesApiKey.value())),
+      candidates.map((r) => mapPlaceResult(r, lat, lng, getPlacesKey())),
     );
 
     return { restaurants };
@@ -165,7 +168,7 @@ export const getNearbyRestaurants = onCall<NearbyRequest>(
 
 /** Live text search (e.g. "pizza", "Iris Cafe") used by the in-session search box and "add a place" flow. */
 export const searchPlaces = onCall<SearchRequest>(
-  { secrets: [placesApiKey] },
+  {},
   async (request) => {
     const { query, lat, lng } = request.data;
     if (!query?.trim() || typeof lat !== 'number' || typeof lng !== 'number') {
@@ -176,7 +179,7 @@ export const searchPlaces = onCall<SearchRequest>(
     url.searchParams.set('query', query.trim());
     url.searchParams.set('location', `${lat},${lng}`);
     url.searchParams.set('radius', '5000');
-    url.searchParams.set('key', placesApiKey.value());
+    url.searchParams.set('key', getPlacesKey());
 
     const response = await fetch(url.toString());
     if (!response.ok) {
@@ -189,7 +192,7 @@ export const searchPlaces = onCall<SearchRequest>(
 
     const top = (body.results ?? []).slice(0, 8);
     const restaurants = await Promise.all(
-      top.map((r) => mapPlaceResult(r, lat, lng, placesApiKey.value())),
+      top.map((r) => mapPlaceResult(r, lat, lng, getPlacesKey())),
     );
 
     return { restaurants };
