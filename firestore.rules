@@ -1,0 +1,36 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isMember(sessionId) {
+      return exists(/databases/$(database)/documents/sessions/$(sessionId)/members/$(request.auth.uid));
+    }
+
+    match /sessions/{sessionId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.hostUID == request.auth.uid;
+      allow update: if isSignedIn() && isMember(sessionId);
+
+      match /members/{memberId} {
+        allow read: if isSignedIn();
+        allow create: if isSignedIn() && request.auth.uid == memberId;
+        allow update: if isSignedIn() && request.auth.uid == memberId;
+      }
+
+      match /restaurants/{restaurantId} {
+        allow read: if isSignedIn();
+        allow create, update: if isSignedIn() && isMember(sessionId);
+        allow delete: if isSignedIn() && isMember(sessionId);
+      }
+
+      match /votes/{voterId} {
+        allow read: if isSignedIn();
+        allow create, update: if isSignedIn() && request.auth.uid == voterId && isMember(sessionId);
+      }
+    }
+  }
+}
